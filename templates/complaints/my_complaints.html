@@ -1,0 +1,111 @@
+{% extends 'base/base.html' %}
+{% block title %}My Complaints{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="breadcrumb"><a href="{% url 'dashboard' %}">Dashboard</a><span>›</span><span>My Complaints</span></div>
+  <div style="display:flex;align-items:center;justify-content:space-between;">
+    <div>
+      <h1>📂 My Complaints</h1>
+      <p>All your filed complaints with current status</p>
+    </div>
+    <a href="{% url 'submit_complaint' %}" class="btn btn-primary"><i class="fas fa-plus"></i> New Complaint</a>
+  </div>
+</div>
+
+<!-- Mini Stats -->
+<div class="stats-grid" style="margin-bottom:24px;">
+  <div class="stat-card orange"><div class="stat-value" style="font-size:24px;">{{ stats.total }}</div><div class="stat-label">Total</div></div>
+  <div class="stat-card blue"><div class="stat-value" style="font-size:24px;">{{ stats.pending }}</div><div class="stat-label">Pending</div></div>
+  <div class="stat-card purple"><div class="stat-value" style="font-size:24px;">{{ stats.in_progress }}</div><div class="stat-label">In Progress</div></div>
+  <div class="stat-card green"><div class="stat-value" style="font-size:24px;">{{ stats.resolved }}</div><div class="stat-label">Resolved</div></div>
+</div>
+
+<!-- Filters -->
+<div class="card" style="margin-bottom:20px;">
+  <form method="get" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+    <div style="flex:1;min-width:160px;">
+      <label class="form-label">Status</label>
+      <select name="status" class="form-control">
+        <option value="">All Status</option>
+        {% for val, label in filter_form.fields.status.choices %}{% if val %}
+        <option value="{{ val }}" {% if request.GET.status == val %}selected{% endif %}>{{ label }}</option>
+        {% endif %}{% endfor %}
+      </select>
+    </div>
+    <div style="flex:1;min-width:160px;">
+      <label class="form-label">Category</label>
+      <select name="category" class="form-control">
+        <option value="">All Categories</option>
+        {% for cat in filter_form.fields.category.queryset %}
+        <option value="{{ cat.pk }}" {% if request.GET.category == cat.pk|stringformat:"i" %}selected{% endif %}>{{ cat.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="flex:1;min-width:160px;">
+      <label class="form-label">Priority</label>
+      <select name="priority" class="form-control">
+        <option value="">All Priorities</option>
+        {% for val, label in filter_form.fields.priority.choices %}{% if val %}
+        <option value="{{ val }}" {% if request.GET.priority == val %}selected{% endif %}>{{ label }}</option>
+        {% endif %}{% endfor %}
+      </select>
+    </div>
+    <div style="flex:2;min-width:200px;">
+      <label class="form-label">Search</label>
+      <input type="text" name="search" class="form-control" placeholder="Tracking ID or title..." value="{{ request.GET.search }}">
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button type="submit" class="btn btn-primary"><i class="fas fa-filter"></i> Filter</button>
+      <a href="{% url 'my_complaints' %}" class="btn btn-outline"><i class="fas fa-times"></i></a>
+    </div>
+  </form>
+</div>
+
+<!-- Complaints List -->
+<div class="card">
+  {% if complaints %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Tracking ID</th>
+          <th>Title</th>
+          <th>Category</th>
+          <th>Status</th>
+          <th>Priority</th>
+          <th>Officer</th>
+          <th>Filed</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in complaints %}
+        <tr>
+          <td>
+            <a href="{% url 'complaint_detail' c.pk %}" style="color:var(--saffron);text-decoration:none;font-family:monospace;font-size:12px;font-weight:700;">
+              {{ c.tracking_number }}
+            </a>
+            {% if c.is_overdue %}<div style="font-size:10px;color:#ef4444;font-weight:700;">OVERDUE</div>{% endif %}
+          </td>
+          <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;">{{ c.title }}</td>
+          <td style="font-size:12px;">{{ c.category.icon }} {{ c.category.name|default:"—" }}</td>
+          <td><span class="badge badge-{{ c.status }}">{{ c.get_status_display }}</span></td>
+          <td><span class="priority-badge priority-{{ c.priority }}">▲ {{ c.get_priority_display }}</span></td>
+          <td style="font-size:12px;">{{ c.assigned_officer.get_full_name|default:"—" }}</td>
+          <td style="font-size:12px;color:var(--text-muted);">{{ c.created_at|date:"d M Y" }}</td>
+          <td><a href="{% url 'complaint_detail' c.pk %}" class="btn btn-outline btn-sm"><i class="fas fa-eye"></i> View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="fas fa-inbox"></i>
+    <p>No complaints found matching your filters</p>
+    <a href="{% url 'submit_complaint' %}" class="btn btn-primary mt-2"><i class="fas fa-plus"></i> File a Complaint</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

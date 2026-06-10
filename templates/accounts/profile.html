@@ -1,0 +1,91 @@
+{% extends 'base/base.html' %}
+{% block title %}My Profile{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>👤 My Profile</h1>
+  <p>Manage your account details</p>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Profile Information</span>
+      <span class="badge badge-{{ user.role }}">{{ user.get_role_display }}</span>
+    </div>
+
+    <div style="text-align:center; margin-bottom:24px;">
+      {% if user.profile_photo %}
+        <img src="{{ user.profile_photo.url }}" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid var(--saffron);" alt="Photo">
+      {% else %}
+        <div style="width:80px;height:80px;background:linear-gradient(135deg,var(--saffron),var(--green));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;margin:0 auto;">
+          {{ user.first_name|first|default:user.username|first|upper }}
+        </div>
+      {% endif %}
+      <div style="margin-top:12px; font-family:'Syne',sans-serif; font-size:18px; font-weight:700;">{{ user.get_full_name|default:user.username }}</div>
+      <div style="color:var(--text-muted); font-size:13px;">Ward: {{ user.ward_number|default:"Not set" }}</div>
+    </div>
+
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">First Name</label>
+          <input type="text" name="first_name" class="form-control" value="{{ user.first_name }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Last Name</label>
+          <input type="text" name="last_name" class="form-control" value="{{ user.last_name }}">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" name="email" class="form-control" value="{{ user.email }}">
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Phone</label>
+          <input type="tel" name="phone" class="form-control" value="{{ user.phone }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ward Number</label>
+          <input type="text" name="ward_number" class="form-control" value="{{ user.ward_number }}">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Address</label>
+        <textarea name="address" class="form-control" rows="3">{{ user.address }}</textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Profile Photo</label>
+        <input type="file" name="profile_photo" class="form-control" accept="image/*">
+      </div>
+      <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Changes</button>
+    </form>
+  </div>
+
+  <div>
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-title" style="margin-bottom:16px;">Account Details</div>
+      <div style="font-size:13px;">
+        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--text-muted);">Username</span>
+          <span>{{ user.username }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--text-muted);">Role</span>
+          <span>{{ user.get_role_display }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--text-muted);">Member Since</span>
+          <span>{{ user.date_joined|date:"d M Y" }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:10px 0;">
+          <span style="color:var(--text-muted);">Status</span>
+          <span style="color:var(--green)"><i class="fas fa-circle" style="font-size:8px;"></i> Active</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

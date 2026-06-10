@@ -1,0 +1,146 @@
+{% extends 'base/base.html' %}
+{% block title %}File a Complaint{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="breadcrumb">
+    <a href="{% url 'dashboard' %}">Dashboard</a>
+    <span>›</span><span>File Complaint</span>
+  </div>
+  <h1>📝 File a Complaint</h1>
+  <p>Report a civic issue to the Municipal Corporation</p>
+</div>
+
+<!-- Category Quick Select -->
+<div class="card" style="margin-bottom:24px;">
+  <div class="card-title" style="margin-bottom:16px;">Select Department</div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;" id="catBtns">
+    {% for cat in categories %}
+    <button type="button" class="cat-chip" data-val="{{ cat.id }}" onclick="selectCategory({{ cat.id }}, '{{ cat.name }}')"
+      style="padding:8px 16px;border-radius:50px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text-muted);cursor:pointer;font-size:13px;font-family:'DM Sans',sans-serif;transition:all 0.2s;">
+      {{ cat.icon }} {{ cat.name }}
+    </button>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid-2" style="align-items:start;">
+  <div class="card">
+    <div class="card-title" style="margin-bottom:20px;">Complaint Details</div>
+    <form method="post" enctype="multipart/form-data" id="complaintForm">
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label class="form-label">Category *</label>
+        <select name="category" class="form-control" id="catSelect" required>
+          <option value="">— Select category —</option>
+          {% for cat in categories %}
+          <option value="{{ cat.id }}" {% if form.category.value == cat.id|stringformat:"i" %}selected{% endif %}>{{ cat.icon }} {{ cat.name }}</option>
+          {% endfor %}
+        </select>
+        {% if form.category.errors %}<div class="form-error">{{ form.category.errors.0 }}</div>{% endif %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Complaint Title *</label>
+        <input type="text" name="title" class="form-control" placeholder="Brief title of the issue" value="{{ form.title.value|default:'' }}" required>
+        {% if form.title.errors %}<div class="form-error">{{ form.title.errors.0 }}</div>{% endif %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Detailed Description *</label>
+        <textarea name="description" class="form-control" rows="5" placeholder="Describe the issue clearly. Include what happened, when, and how it affects residents..." required>{{ form.description.value|default:'' }}</textarea>
+        {% if form.description.errors %}<div class="form-error">{{ form.description.errors.0 }}</div>{% endif %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Location / Address *</label>
+        <input type="text" name="location" class="form-control" placeholder="Full address where the issue is located" value="{{ form.location.value|default:'' }}" required>
+        {% if form.location.errors %}<div class="form-error">{{ form.location.errors.0 }}</div>{% endif %}
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Ward Number</label>
+          <input type="text" name="ward_number" class="form-control" value="{{ form.ward_number.value|default:user.ward_number }}">
+          {% if form.ward_number.errors %}<div class="form-error">{{ form.ward_number.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nearby Landmark</label>
+          <input type="text" name="landmark" class="form-control" placeholder="e.g. Near XYZ school" value="{{ form.landmark.value|default:'' }}">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Priority Level</label>
+        <select name="priority" class="form-control">
+          {% for val, label in form.fields.priority.choices %}
+          <option value="{{ val }}" {% if val == 'medium' %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Photo Evidence</label>
+          <input type="file" name="image" class="form-control" accept="image/*" onchange="previewImg(this)">
+          <img id="imgPreview" style="display:none;margin-top:8px;width:100%;border-radius:8px;max-height:180px;object-fit:cover;" alt="Preview">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Supporting Document</label>
+          <input type="file" name="document" class="form-control" accept=".pdf,.doc,.docx">
+          <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">PDF, DOC accepted</div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg" style="width:100%;justify-content:center;">
+        <i class="fas fa-paper-plane"></i> Submit Complaint
+      </button>
+    </form>
+  </div>
+
+  <!-- Info Panel -->
+  <div>
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-title" style="margin-bottom:16px;">📌 Tips for Better Resolution</div>
+      <ul style="list-style:none;font-size:13px;color:var(--text-muted);">
+        <li style="margin-bottom:10px;"><span style="color:var(--saffron);">✓</span> Be specific about the location</li>
+        <li style="margin-bottom:10px;"><span style="color:var(--saffron);">✓</span> Attach clear photos when possible</li>
+        <li style="margin-bottom:10px;"><span style="color:var(--saffron);">✓</span> Describe how long the issue exists</li>
+        <li style="margin-bottom:10px;"><span style="color:var(--saffron);">✓</span> Mention how many people are affected</li>
+        <li><span style="color:var(--saffron);">✓</span> Set correct priority level</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px;">⏱️ Expected Resolution Time</div>
+      {% for cat in categories %}
+      <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:13px;">
+        <span>{{ cat.icon }} {{ cat.name }}</span>
+        <span style="color:var(--saffron);font-weight:600;">{{ cat.sla_days }} days</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<script>
+function selectCategory(id, name) {
+  document.getElementById('catSelect').value = id;
+  document.querySelectorAll('.cat-chip').forEach(el => {
+    el.style.background = el.dataset.val == id ? 'rgba(244,137,31,0.15)' : 'rgba(255,255,255,0.03)';
+    el.style.borderColor = el.dataset.val == id ? 'var(--saffron)' : 'var(--border)';
+    el.style.color = el.dataset.val == id ? 'var(--saffron)' : 'var(--text-muted)';
+  });
+}
+
+function previewImg(input) {
+  const preview = document.getElementById('imgPreview');
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = e => { preview.src = e.target.result; preview.style.display = 'block'; };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+</script>
+{% endblock %}

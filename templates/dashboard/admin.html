@@ -1,0 +1,203 @@
+{% extends 'base/base.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>⚙️ Admin Dashboard</h1>
+  <p>System-wide overview of all municipal complaints</p>
+</div>
+
+<!-- Stats Grid -->
+<div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:28px;">
+  <div class="stat-card orange">
+    <div class="stat-icon">📋</div>
+    <div class="stat-value">{{ stats.total }}</div>
+    <div class="stat-label">Total</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-icon">⏳</div>
+    <div class="stat-value">{{ stats.pending }}</div>
+    <div class="stat-label">Pending</div>
+  </div>
+  <div class="stat-card purple">
+    <div class="stat-icon">🔧</div>
+    <div class="stat-value">{{ stats.in_progress }}</div>
+    <div class="stat-label">In Progress</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-icon">✅</div>
+    <div class="stat-value">{{ stats.resolved }}</div>
+    <div class="stat-label">Resolved</div>
+  </div>
+  <div class="stat-card red">
+    <div class="stat-icon">🚨</div>
+    <div class="stat-value">{{ stats.overdue }}</div>
+    <div class="stat-label">Overdue</div>
+  </div>
+  <div class="stat-card orange">
+    <div class="stat-icon">📅</div>
+    <div class="stat-value">{{ stats.today }}</div>
+    <div class="stat-label">Today</div>
+  </div>
+  <div class="stat-card teal">
+    <div class="stat-icon">📆</div>
+    <div class="stat-value">{{ stats.this_week }}</div>
+    <div class="stat-label">This Week</div>
+  </div>
+  <div class="stat-card red">
+    <div class="stat-icon">❗</div>
+    <div class="stat-value">{{ stats.unassigned }}</div>
+    <div class="stat-label">Unassigned</div>
+  </div>
+</div>
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">📋 Recent Complaints</span>
+    <a href="{% url 'all_complaints' %}" class="btn btn-outline btn-sm">View All</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Tracking</th>
+          <th>Title</th>
+          <th>Citizen</th>
+          <th>Category</th>
+          <th>Ward</th>
+          <th>Status</th>
+          <th>Priority</th>
+          <th>Officer</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in recent_complaints %}
+        <tr>
+          <td><a href="{% url 'complaint_detail' c.pk %}" style="color:var(--saffron);text-decoration:none;font-family:monospace;font-size:12px;">{{ c.tracking_number }}</a></td>
+          <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;">{{ c.title }}</td>
+          <td style="font-size:12px;">{{ c.citizen.get_full_name|default:c.citizen.username }}</td>
+          <td style="font-size:12px;">{{ c.category.name|default:"—" }}</td>
+          <td style="font-size:12px;">{{ c.ward_number|default:"—" }}</td>
+          <td><span class="badge badge-{{ c.status }}">{{ c.get_status_display }}</span></td>
+          <td><span class="priority-badge priority-{{ c.priority }}">▲ {{ c.get_priority_display }}</span></td>
+          <td style="font-size:12px;">{{ c.assigned_officer.get_full_name|default:"—" }}</td>
+          <td style="font-size:12px;color:var(--text-muted);">{{ c.created_at|date:"d M Y" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<!-- Charts row -->
+<div class="grid-2" style="margin-bottom:28px;">
+  <!-- Daily Chart -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">📊 Complaints This Week</span>
+    </div>
+    <canvas id="weeklyChart" height="180"></canvas>
+  </div>
+
+  <!-- Status breakdown -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">🍩 Status Breakdown</span>
+    </div>
+    <canvas id="statusChart" height="180"></canvas>
+  </div>
+</div>
+
+<!-- Urgent + Category -->
+<div class="grid-2" style="margin-bottom:28px;">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">🚨 Urgent Unassigned</span>
+      <a href="{% url 'all_complaints' %}?status=pending" class="btn btn-outline btn-sm">View All</a>
+    </div>
+    {% if urgent_unassigned %}
+    {% for c in urgent_unassigned %}
+    <div style="padding:12px;border-radius:var(--radius-sm);border:1px solid rgba(239,68,68,0.2);background:rgba(239,68,68,0.05);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <a href="{% url 'complaint_detail' c.pk %}" style="font-size:13px;font-weight:600;color:var(--white);text-decoration:none;">{{ c.title|truncatechars:40 }}</a>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">{{ c.tracking_number }} · Ward {{ c.ward_number|default:"?" }}</div>
+      </div>
+      <a href="{% url 'complaint_detail' c.pk %}" class="btn btn-danger btn-sm">Assign</a>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty-state" style="padding:30px;"><p>No urgent unassigned complaints 🎉</p></div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">🗂️ By Category</span>
+    </div>
+    {% for cat in by_category %}
+    <div style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:13px;">
+        <span>{{ cat.icon }} {{ cat.name }}</span>
+        <span style="font-weight:700;color:var(--saffron);">{{ cat.complaint_count }}</span>
+      </div>
+      <div style="height:4px;background:rgba(255,255,255,0.08);border-radius:2px;">
+        <div style="height:100%;background:var(--saffron);border-radius:2px;width:{% widthratio cat.complaint_count stats.total 100 %}%;transition:width 0.5s;"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Recent Complaints Table -->
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+const chartDefaults = {
+  color: 'rgba(255,255,255,0.7)',
+  plugins: { legend: { labels: { color: 'rgba(255,255,255,0.7)', font: { family: 'DM Sans' } } } },
+};
+
+// Weekly bar chart
+const weeklyData = {{ daily_data|safe }};
+new Chart(document.getElementById('weeklyChart'), {
+  type: 'bar',
+  data: {
+    labels: weeklyData.map(d => d.day),
+    datasets: [{
+      label: 'Complaints',
+      data: weeklyData.map(d => d.count),
+      backgroundColor: 'rgba(244,137,31,0.7)',
+      borderColor: '#f4891f',
+      borderWidth: 2,
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    ...chartDefaults,
+    scales: {
+      x: { ticks: { color: 'rgba(255,255,255,0.5)' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+      y: { ticks: { color: 'rgba(255,255,255,0.5)' }, grid: { color: 'rgba(255,255,255,0.05)' }, beginAtZero: true }
+    }
+  }
+});
+
+// Status doughnut
+const statusData = {{ by_status|safe }};
+new Chart(document.getElementById('statusChart'), {
+  type: 'doughnut',
+  data: {
+    labels: statusData.map(d => d.label),
+    datasets: [{
+      data: statusData.map(d => d.count),
+      backgroundColor: ['#f59e0b','#3b82f6','#8b5cf6','#10b981','#6b7280','#ef4444'],
+      borderWidth: 0,
+    }]
+  },
+  options: {
+    ...chartDefaults,
+    cutout: '65%',
+    plugins: { legend: { position: 'right', labels: { color: 'rgba(255,255,255,0.7)', font: { family: 'DM Sans', size: 12 } } } }
+  }
+});
+</script>
+{% endblock %}

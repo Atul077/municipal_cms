@@ -1,0 +1,575 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}Municipal CMS{% endblock %} —Smart Complaint Management System </title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="{% static 'css/main.css' %}">
+  <style>
+    :root {
+      --navy: #0a1628;
+      --navy-mid: #112240;
+      --navy-light: #1d3461;
+      --saffron: #f4891f;
+      --saffron-light: #f9b55a;
+      --green: #138808;
+      --green-light: #1eb80b;
+      --white: #ffffff;
+      --off-white: #f5f7fa;
+      --text-muted: #8899aa;
+      --border: rgba(255,255,255,0.08);
+      --card-bg: rgba(255,255,255,0.04);
+      --radius: 14px;
+      --radius-sm: 8px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.3);
+      --shadow-card: 0 2px 12px rgba(0,0,0,0.2);
+      --status-pending: #f59e0b;
+      --status-assigned: #3b82f6;
+      --status-in_progress: #8b5cf6;
+      --status-resolved: #10b981;
+      --status-closed: #6b7280;
+      --status-rejected: #ef4444;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--navy);
+      color: var(--white);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── TOPBAR ── */
+    .topbar {
+      background: linear-gradient(90deg, var(--green) 0%, #0d6b07 50%, var(--saffron) 100%);
+      padding: 5px 0;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      color: rgba(255,255,255,0.9);
+    }
+
+    /* ── NAVBAR ── */
+    .navbar {
+      background: var(--navy-mid);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      backdrop-filter: blur(10px);
+    }
+    .nav-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      height: 64px;
+      gap: 24px;
+    }
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+    .nav-logo {
+      width: 42px;
+      height: 42px;
+      background: linear-gradient(135deg, var(--saffron), var(--green));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+    .nav-brand-text { line-height: 1.2; }
+    .nav-brand-text .title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 800; color: var(--white); }
+    .nav-brand-text .subtitle { font-size: 10px; color: var(--text-muted); letter-spacing: 1px; text-transform: uppercase; }
+
+    .nav-links { display: flex; align-items: center; gap: 4px; flex: 1; }
+    .nav-link {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    .nav-link:hover, .nav-link.active {
+      background: rgba(244,137,31,0.12);
+      color: var(--saffron);
+    }
+    .nav-link i { font-size: 13px; }
+
+    .nav-right { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+    .notif-btn {
+      position: relative;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      width: 38px; height: 38px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+      text-decoration: none;
+    }
+    .notif-btn:hover { border-color: var(--saffron); color: var(--saffron); }
+    .notif-badge {
+      position: absolute; top: -4px; right: -4px;
+      background: var(--saffron); color: white;
+      font-size: 9px; font-weight: 700;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .user-menu { position: relative; }
+    .user-btn {
+      display: flex; align-items: center; gap: 10px;
+      padding: 6px 12px 6px 6px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      cursor: pointer; color: var(--white);
+      font-size: 13px; font-weight: 500;
+      transition: all 0.2s;
+    }
+    .user-btn:hover { border-color: var(--saffron); }
+    .user-avatar {
+      width: 28px; height: 28px;
+      background: linear-gradient(135deg, var(--saffron), var(--green));
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700;
+    }
+    .user-dropdown {
+      display: none;
+      position: absolute; right: 0; top: calc(100% + 8px);
+      background: var(--navy-mid);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      min-width: 200px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      z-index: 200;
+    }
+    .user-menu:hover .user-dropdown { display: block; }
+    .dropdown-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 16px;
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 13px;
+      transition: all 0.15s;
+    }
+    .dropdown-item:hover { background: var(--card-bg); color: var(--white); }
+    .dropdown-item.danger:hover { color: #ef4444; }
+    .dropdown-divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+    /* ── LAYOUT ── */
+    .page-wrapper { display: flex; flex: 1; }
+    .sidebar {
+      width: 240px;
+      flex-shrink: 0;
+      background: var(--navy-mid);
+      border-right: 1px solid var(--border);
+      padding: 20px 12px;
+      min-height: calc(100vh - 64px);
+      position: sticky;
+      top: 64px;
+      height: calc(100vh - 64px);
+      overflow-y: auto;
+    }
+    .sidebar-section { margin-bottom: 28px; }
+    .sidebar-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 0 12px;
+      margin-bottom: 8px;
+    }
+    .sidebar-link {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: all 0.2s;
+      margin-bottom: 2px;
+    }
+    .sidebar-link:hover, .sidebar-link.active {
+      background: rgba(244,137,31,0.12);
+      color: var(--saffron);
+    }
+    .sidebar-link i { width: 18px; text-align: center; font-size: 13px; }
+
+    .main-content { flex: 1; padding: 32px; overflow-x: hidden; }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .card-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 16px; font-weight: 700;
+      color: var(--white);
+    }
+
+    /* ── STAT CARDS ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .stat-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s;
+    }
+    .stat-card:hover { transform: translateY(-2px); }
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+    .stat-card.orange::before { background: var(--saffron); }
+    .stat-card.green::before { background: var(--green); }
+    .stat-card.blue::before { background: #3b82f6; }
+    .stat-card.purple::before { background: #8b5cf6; }
+    .stat-card.red::before { background: #ef4444; }
+    .stat-card.teal::before { background: #10b981; }
+    .stat-icon {
+      font-size: 28px;
+      margin-bottom: 12px;
+      opacity: 0.8;
+    }
+    .stat-value {
+      font-family: 'Syne', sans-serif;
+      font-size: 32px; font-weight: 800;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+
+    /* ── BUTTONS ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 9px 20px;
+      border-radius: var(--radius-sm);
+      font-size: 14px; font-weight: 600;
+      cursor: pointer;
+      border: none;
+      text-decoration: none;
+      transition: all 0.2s;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .btn-primary {
+      background: var(--saffron);
+      color: var(--white);
+    }
+    .btn-primary:hover { background: #e07b0e; transform: translateY(-1px); }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .btn-outline:hover { border-color: var(--saffron); color: var(--saffron); }
+    .btn-success { background: var(--green); color: white; }
+    .btn-success:hover { background: #0f6b06; }
+    .btn-danger { background: #ef4444; color: white; }
+    .btn-danger:hover { background: #dc2626; }
+    .btn-sm { padding: 6px 14px; font-size: 12px; }
+    .btn-lg { padding: 12px 28px; font-size: 16px; }
+
+    /* ── BADGES / STATUS ── */
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 10px;
+      border-radius: 50px;
+      font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .badge-pending { color: var(--status-pending); background: rgba(245,158,11,0.12); }
+    .badge-assigned { color: var(--status-assigned); background: rgba(59,130,246,0.12); }
+    .badge-in_progress { color: var(--status-in_progress); background: rgba(139,92,246,0.12); }
+    .badge-resolved { color: var(--status-resolved); background: rgba(16,185,129,0.12); }
+    .badge-closed { color: var(--status-closed); background: rgba(107,114,128,0.12); }
+    .badge-rejected { color: var(--status-rejected); background: rgba(239,68,68,0.12); }
+
+    .priority-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; }
+    .priority-low { color: #10b981; }
+    .priority-medium { color: #f59e0b; }
+    .priority-high { color: #f97316; }
+    .priority-urgent { color: #ef4444; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+
+    /* ── TABLES ── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      padding: 10px 16px;
+      font-size: 11px; font-weight: 700; letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    tbody tr {
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      transition: background 0.15s;
+    }
+    tbody tr:hover { background: rgba(255,255,255,0.03); }
+    tbody td { padding: 12px 16px; font-size: 13.5px; }
+
+    /* ── FORMS ── */
+    .form-group { margin-bottom: 20px; }
+    .form-label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .form-control {
+      width: 100%;
+      padding: 10px 14px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--white);
+      font-size: 14px;
+      font-family: 'DM Sans', sans-serif;
+      transition: border-color 0.2s;
+    }
+    .form-control:focus { outline: none; border-color: var(--saffron); background: rgba(255,255,255,0.07); }
+    .form-control option { background: var(--navy-mid); }
+    .form-error { color: #ef4444; font-size: 12px; margin-top: 4px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    /* ── PAGE HEADER ── */
+    .page-header { margin-bottom: 28px; }
+    .page-header h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 28px; font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .page-header p { color: var(--text-muted); font-size: 14px; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .breadcrumb a { color: var(--saffron); text-decoration: none; font-size: 12px; }
+    .breadcrumb span { color: var(--text-muted); font-size: 12px; }
+
+    /* ── ALERTS ── */
+    .alert {
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      margin-bottom: 16px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .alert-success { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); color: #10b981; }
+    .alert-error, .alert-danger { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #ef4444; }
+    .alert-info { background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.3); color: #3b82f6; }
+    .alert-warning { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); color: #f59e0b; }
+
+    /* ── MISC ── */
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+    .empty-state i { font-size: 48px; opacity: 0.3; margin-bottom: 16px; }
+    .empty-state p { font-size: 15px; }
+    .text-muted { color: var(--text-muted); }
+    .text-saffron { color: var(--saffron); }
+    .mt-1 { margin-top: 8px; } .mt-2 { margin-top: 16px; } .mt-3 { margin-top: 24px; }
+    .mb-1 { margin-bottom: 8px; } .mb-2 { margin-bottom: 16px; } .mb-3 { margin-bottom: 24px; }
+    .flex { display: flex; } .items-center { align-items: center; } .justify-between { justify-content: space-between; }
+    .gap-2 { gap: 8px; } .gap-3 { gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--navy-mid);
+      border-top: 1px solid var(--border);
+      padding: 16px 32px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    footer span { color: var(--saffron); }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--navy); }
+    ::-webkit-scrollbar-thumb { background: var(--navy-light); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--saffron); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .main-content { padding: 16px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+{% if user.is_authenticated %}
+<div class="topbar">
+  🇮🇳 &nbsp; Municipal Corporation Complaint Management System &nbsp;|&nbsp; नगर निगम शिकायत प्रबंधन प्रणाली
+</div>
+
+<nav class="navbar">
+  <div class="nav-container">
+    <a href="{% url 'dashboard' %}" class="nav-brand">
+      <div class="nav-logo">🏛️</div>
+      <div class="nav-brand-text">
+        <div class="title">MunicipalCMS</div>
+        <div class="subtitle">Smart Governance</div>
+      </div>
+    </a>
+
+    <div class="nav-links">
+      <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+        <i class="fas fa-home"></i> Dashboard
+      </a>
+      {% if user.is_citizen %}
+      <a href="{% url 'submit_complaint' %}" class="nav-link {% if request.resolver_match.url_name == 'submit_complaint' %}active{% endif %}">
+        <i class="fas fa-plus-circle"></i> File Complaint
+      </a>
+      <a href="{% url 'my_complaints' %}" class="nav-link {% if request.resolver_match.url_name == 'my_complaints' %}active{% endif %}">
+        <i class="fas fa-list"></i> My Complaints
+      </a>
+      {% endif %}
+      {% if user.is_officer or user.is_admin_user %}
+      <a href="{% url 'all_complaints' %}" class="nav-link {% if request.resolver_match.url_name == 'all_complaints' %}active{% endif %}">
+        <i class="fas fa-tasks"></i> Complaints
+      </a>
+      {% endif %}
+      <a href="{% url 'track_complaint' %}" class="nav-link {% if request.resolver_match.url_name == 'track_complaint' %}active{% endif %}">
+        <i class="fas fa-search"></i> Track
+      </a>
+    </div>
+
+    <div class="nav-right">
+      <a href="#" class="notif-btn" title="Notifications">
+        <i class="fas fa-bell"></i>
+        {% with unread=user.notifications.filter %}
+        {% endwith %}
+      </a>
+
+      <div class="user-menu">
+        <div class="user-btn">
+          <div class="user-avatar">{{ user.first_name|first|default:user.username|first|upper }}</div>
+          <span>{{ user.first_name|default:user.username }}</span>
+          <i class="fas fa-chevron-down" style="font-size:10px; color: var(--text-muted)"></i>
+        </div>
+        <div class="user-dropdown">
+          <div style="padding:12px 16px; border-bottom: 1px solid var(--border);">
+            <div style="font-weight:600; font-size:13px;">{{ user.get_full_name|default:user.username }}</div>
+            <div style="font-size:11px; color: var(--text-muted); margin-top:2px;">{{ user.get_role_display }}</div>
+          </div>
+          <a href="{% url 'profile' %}" class="dropdown-item"><i class="fas fa-user"></i> My Profile</a>
+          <div class="dropdown-divider"></div>
+          <a href="{% url 'logout' %}" class="dropdown-item danger"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<div class="page-wrapper">
+  <aside class="sidebar">
+    {% block sidebar %}
+    <div class="sidebar-section">
+      <div class="sidebar-label">Main</div>
+      <a href="{% url 'dashboard' %}" class="sidebar-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+        <i class="fas fa-th-large"></i> Overview
+      </a>
+      {% if user.is_citizen %}
+      <a href="{% url 'submit_complaint' %}" class="sidebar-link {% if request.resolver_match.url_name == 'submit_complaint' %}active{% endif %}">
+        <i class="fas fa-plus-circle"></i> File Complaint
+      </a>
+      <a href="{% url 'my_complaints' %}" class="sidebar-link {% if request.resolver_match.url_name == 'my_complaints' %}active{% endif %}">
+        <i class="fas fa-clipboard-list"></i> My Complaints
+      </a>
+      {% endif %}
+      {% if user.is_officer or user.is_admin_user %}
+      <a href="{% url 'all_complaints' %}" class="sidebar-link {% if request.resolver_match.url_name == 'all_complaints' %}active{% endif %}">
+        <i class="fas fa-tasks"></i> All Complaints
+      </a>
+      {% endif %}
+      <a href="{% url 'track_complaint' %}" class="sidebar-link {% if request.resolver_match.url_name == 'track_complaint' %}active{% endif %}">
+        <i class="fas fa-search-location"></i> Track Complaint
+      </a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Account</div>
+      <a href="{% url 'profile' %}" class="sidebar-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+        <i class="fas fa-user-circle"></i> Profile
+      </a>
+      {% if user.is_admin_user %}
+      <a href="/admin/" class="sidebar-link">
+        <i class="fas fa-cog"></i> Admin Panel
+      </a>
+      {% endif %}
+      <a href="{% url 'logout' %}" class="sidebar-link">
+        <i class="fas fa-sign-out-alt"></i> Logout
+      </a>
+    </div>
+    {% endblock %}
+  </aside>
+
+  <main class="main-content">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags|default:'info' }}">
+      <i class="fas fa-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' or message.tags == 'danger' %}exclamation-circle{% else %}info-circle{% endif %}"></i>
+      {{ message }}
+    </div>
+    {% endfor %}
+
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+{% else %}
+<main>{% block auth_content %}{% endblock %}</main>
+{% endif %}
+
+<footer>
+  <span>MunicipalCMS</span> &copy; {% now "Y" %} — Smart Complaint Management for Better Governance
+  &nbsp;|&nbsp; Built for Municipal Corporations
+</footer>
+
+<script>
+  // Auto-dismiss alerts
+  document.querySelectorAll('.alert').forEach(el => {
+    setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.5s'; setTimeout(() => el.remove(), 500); }, 4000);
+  });
+</script>
+<script src="{% static 'js/main.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

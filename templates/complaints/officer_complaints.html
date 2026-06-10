@@ -1,0 +1,109 @@
+{% extends 'base/base.html' %}
+{% block title %}All Complaints{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div style="display:flex;align-items:center;justify-content:space-between;">
+    <div>
+      <h1>📋 {% if user.is_admin_user %}All Complaints{% else %}My Assigned Complaints{% endif %}</h1>
+      <p>{{ complaints|length }} complaint(s) found</p>
+    </div>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="card" style="margin-bottom:20px;">
+  <form method="get" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+    <div style="flex:1;min-width:140px;">
+      <label class="form-label">Status</label>
+      <select name="status" class="form-control">
+        <option value="">All Status</option>
+        {% for val, label in filter_form.fields.status.choices %}{% if val %}
+        <option value="{{ val }}" {% if request.GET.status == val %}selected{% endif %}>{{ label }}</option>
+        {% endif %}{% endfor %}
+      </select>
+    </div>
+    <div style="flex:1;min-width:140px;">
+      <label class="form-label">Category</label>
+      <select name="category" class="form-control">
+        <option value="">All Categories</option>
+        {% for cat in filter_form.fields.category.queryset %}
+        <option value="{{ cat.pk }}" {% if request.GET.category == cat.pk|stringformat:"i" %}selected{% endif %}>{{ cat.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="flex:1;min-width:140px;">
+      <label class="form-label">Priority</label>
+      <select name="priority" class="form-control">
+        <option value="">All Priorities</option>
+        {% for val, label in filter_form.fields.priority.choices %}{% if val %}
+        <option value="{{ val }}" {% if request.GET.priority == val %}selected{% endif %}>{{ label }}</option>
+        {% endif %}{% endfor %}
+      </select>
+    </div>
+    {% if user.is_admin_user %}
+    <div style="flex:1;min-width:80px;">
+      <label class="form-label">Ward</label>
+      <input type="text" name="ward" class="form-control" placeholder="Ward no." value="{{ request.GET.ward }}">
+    </div>
+    {% endif %}
+    <div style="flex:2;min-width:180px;">
+      <label class="form-label">Search</label>
+      <input type="text" name="search" class="form-control" placeholder="Tracking ID or title..." value="{{ request.GET.search }}">
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button type="submit" class="btn btn-primary"><i class="fas fa-filter"></i> Filter</button>
+      <a href="{% url 'all_complaints' %}" class="btn btn-outline"><i class="fas fa-times"></i></a>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  {% if complaints %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Tracking ID</th>
+          <th>Title</th>
+          <th>Citizen</th>
+          <th>Category</th>
+          <th>Ward</th>
+          <th>Status</th>
+          <th>Priority</th>
+          {% if user.is_admin_user %}<th>Officer</th>{% endif %}
+          <th>Days</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in complaints %}
+        <tr>
+          <td>
+            <a href="{% url 'complaint_detail' c.pk %}" style="color:var(--saffron);text-decoration:none;font-family:monospace;font-size:12px;font-weight:700;">{{ c.tracking_number }}</a>
+            {% if c.is_overdue %}<div style="font-size:10px;color:#ef4444;font-weight:700;">OVERDUE</div>{% endif %}
+          </td>
+          <td style="font-size:13px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ c.title }}</td>
+          <td style="font-size:12px;">{{ c.citizen.get_full_name|default:c.citizen.username }}</td>
+          <td style="font-size:12px;">{{ c.category.icon|default:"" }} {{ c.category.name|default:"—" }}</td>
+          <td style="font-size:12px;">{{ c.ward_number|default:"—" }}</td>
+          <td><span class="badge badge-{{ c.status }}">{{ c.get_status_display }}</span></td>
+          <td><span class="priority-badge priority-{{ c.priority }}">▲ {{ c.get_priority_display }}</span></td>
+          {% if user.is_admin_user %}
+          <td style="font-size:12px;">{{ c.assigned_officer.get_full_name|default:"<span style='color:#ef4444'>Unassigned</span>" }}</td>
+          {% endif %}
+          <td style="font-size:12px;{% if c.is_overdue %}color:#ef4444;font-weight:700;{% else %}color:var(--text-muted);{% endif %}">{{ c.days_open }}d</td>
+          <td><a href="{% url 'complaint_detail' c.pk %}" class="btn btn-outline btn-sm"><i class="fas fa-eye"></i> View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="fas fa-check-circle"></i>
+    <p>No complaints found matching your filters</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

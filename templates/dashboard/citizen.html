@@ -1,0 +1,116 @@
+{% extends 'base/base.html' %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>🙏 Welcome, {{ user.first_name|default:user.username }}</h1>
+  <p>Track and manage your municipal complaints — Ward {{ user.ward_number|default:"N/A" }}</p>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card orange">
+    <div class="stat-icon">📋</div>
+    <div class="stat-value">{{ stats.total }}</div>
+    <div class="stat-label">Total Filed</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-icon">⏳</div>
+    <div class="stat-value">{{ stats.pending }}</div>
+    <div class="stat-label">Pending</div>
+  </div>
+  <div class="stat-card purple">
+    <div class="stat-icon">🔧</div>
+    <div class="stat-value">{{ stats.in_progress }}</div>
+    <div class="stat-label">In Progress</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-icon">✅</div>
+    <div class="stat-value">{{ stats.resolved }}</div>
+    <div class="stat-label">Resolved</div>
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="grid-3" style="margin-bottom:28px;">
+  <a href="{% url 'submit_complaint' %}" class="card" style="text-decoration:none;display:flex;align-items:center;gap:16px;transition:transform 0.2s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform='none'">
+    <div style="width:48px;height:48px;background:rgba(244,137,31,0.15);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">📝</div>
+    <div>
+      <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:2px;">File Complaint</div>
+      <div style="font-size:12px;color:var(--text-muted);">Report a new issue</div>
+    </div>
+  </a>
+  <a href="{% url 'track_complaint' %}" class="card" style="text-decoration:none;display:flex;align-items:center;gap:16px;transition:transform 0.2s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform='none'">
+    <div style="width:48px;height:48px;background:rgba(59,130,246,0.15);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">🔍</div>
+    <div>
+      <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:2px;">Track Complaint</div>
+      <div style="font-size:12px;color:var(--text-muted);">Check status by ID</div>
+    </div>
+  </a>
+  <a href="{% url 'my_complaints' %}" class="card" style="text-decoration:none;display:flex;align-items:center;gap:16px;transition:transform 0.2s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform='none'">
+    <div style="width:48px;height:48px;background:rgba(16,185,129,0.15);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">📂</div>
+    <div>
+      <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:2px;">View All</div>
+      <div style="font-size:12px;color:var(--text-muted);">All your complaints</div>
+    </div>
+  </a>
+</div>
+
+<!-- Notifications + Recent -->
+<div class="grid-2">
+  {% if notifications %}
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">🔔 Notifications</span>
+      <span class="badge badge-assigned">{{ notifications|length }} new</span>
+    </div>
+    {% for notif in notifications %}
+    <div style="padding:12px;border-radius:var(--radius-sm);background:rgba(244,137,31,0.06);border:1px solid rgba(244,137,31,0.15);margin-bottom:8px;">
+      <div style="font-size:13px;font-weight:600;margin-bottom:2px;">{{ notif.title }}</div>
+      <div style="font-size:12px;color:var(--text-muted);">{{ notif.message }}</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">{{ notif.created_at|timesince }} ago</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="card" style="{% if not notifications %}grid-column:1/-1;{% endif %}">
+    <div class="card-header">
+      <span class="card-title">📋 Recent Complaints</span>
+      <a href="{% url 'my_complaints' %}" class="btn btn-outline btn-sm">View All</a>
+    </div>
+    {% if recent_complaints %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Tracking ID</th>
+            <th>Title</th>
+            <th>Category</th>
+            <th>Status</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in recent_complaints %}
+          <tr>
+            <td><a href="{% url 'complaint_detail' c.pk %}" style="color:var(--saffron);text-decoration:none;font-family:monospace;font-size:12px;">{{ c.tracking_number }}</a></td>
+            <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ c.title }}</td>
+            <td style="font-size:12px;">{{ c.category.name|default:"—" }}</td>
+            <td><span class="badge badge-{{ c.status }}">{{ c.get_status_display }}</span></td>
+            <td style="font-size:12px;color:var(--text-muted);">{{ c.created_at|date:"d M" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <i class="fas fa-inbox"></i>
+      <p>No complaints filed yet</p>
+      <a href="{% url 'submit_complaint' %}" class="btn btn-primary mt-2">File Your First Complaint</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,186 @@
+{% extends 'base/base.html' %}
+{% block title %}Track Complaint{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="breadcrumb">
+    {% if user.is_authenticated %}
+      <a href="{% url 'dashboard' %}">Dashboard</a><span>›</span>
+    {% endif %}
+    <span>Track Complaint</span>
+  </div>
+  <h1>🔍 Track Complaint</h1>
+  <p>Enter your tracking number to check the current status of a complaint</p>
+</div>
+
+<div style="max-width:640px;margin:0 auto;">
+
+  <div class="card" style="margin-bottom:24px;">
+    <form method="post" class="js-track-form">
+      {% csrf_token %}
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <input
+          type="text"
+          name="tracking_number"
+          class="form-control"
+          placeholder="Enter Tracking ID (e.g. MC202503XXXXX)"
+          value="{{ tracking_number }}"
+          style="flex:1;min-width:200px;"
+          autocomplete="off"
+          autofocus
+        >
+        <button type="submit" class="btn btn-primary">
+          <i class="fas fa-search"></i> Track
+        </button>
+      </div>
+      <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">
+        <i class="fas fa-info-circle"></i>
+        Tracking numbers start with <strong style="color:var(--saffron);">MC</strong>
+        followed by year, month and a 5-digit code.
+      </p>
+    </form>
+  </div>
+
+  {% if error %}
+  <div class="alert alert-error" data-auto-dismiss="6000">
+    <i class="fas fa-exclamation-circle"></i> {{ error }}
+  </div>
+  {% endif %}
+
+  {% if complaint %}
+  <div class="card fade-in">
+
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;
+                margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div style="font-family:monospace;font-size:18px;font-weight:700;
+                      color:var(--saffron);">{{ complaint.tracking_number }}</div>
+          <button
+            onclick="copyToClipboard('{{ complaint.tracking_number }}', this)"
+            style="background:none;border:none;color:var(--text-muted);cursor:pointer;
+                   font-size:12px;padding:2px 6px;"
+            title="Copy tracking number">
+            <i class="fas fa-copy"></i>
+          </button>
+        </div>
+        <div style="font-size:16px;font-weight:600;margin-top:4px;">
+          {{ complaint.title }}
+        </div>
+      </div>
+      <span class="badge badge-{{ complaint.status }}"
+            style="font-size:13px;padding:6px 14px;white-space:nowrap;">
+        {{ complaint.get_status_display }}
+      </span>
+    </div>
+
+    <div style="margin-bottom:28px;">
+      <div style="position:relative;display:flex;justify-content:space-between;align-items:flex-start;">
+        <div style="position:absolute;top:13px;left:0;right:0;height:2px;
+                    background:rgba(255,255,255,0.08);z-index:0;"></div>
+        {% for s_key, s_label in complaint.STATUS_CHOICES %}
+          {% if s_key != 'rejected' %}
+          <div style="display:flex;flex-direction:column;align-items:center;z-index:1;flex:1;min-width:0;">
+            {% if complaint.status == s_key %}
+              <div style="width:28px;height:28px;border-radius:50%;background:var(--saffron);
+                          border:2px solid var(--saffron);display:flex;align-items:center;
+                          justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0;">✓</div>
+              <div style="font-size:10px;margin-top:6px;color:var(--saffron);font-weight:700;
+                          text-align:center;word-break:break-word;padding:0 2px;">{{ s_label }}</div>
+            {% elif complaint.status == 'resolved' or complaint.status == 'closed' %}
+              <div style="width:28px;height:28px;border-radius:50%;background:rgba(16,185,129,0.2);
+                          border:2px solid rgba(16,185,129,0.4);display:flex;align-items:center;
+                          justify-content:center;font-size:11px;color:#10b981;flex-shrink:0;">✓</div>
+              <div style="font-size:10px;margin-top:6px;color:var(--text-muted);
+                          text-align:center;word-break:break-word;padding:0 2px;">{{ s_label }}</div>
+            {% else %}
+              <div style="width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.04);
+                          border:2px solid rgba(255,255,255,0.12);display:flex;align-items:center;
+                          justify-content:center;font-size:11px;color:var(--text-muted);flex-shrink:0;">○</div>
+              <div style="font-size:10px;margin-top:6px;color:var(--text-muted);
+                          text-align:center;word-break:break-word;padding:0 2px;">{{ s_label }}</div>
+            {% endif %}
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:13px;margin-bottom:20px;">
+      <div>
+        <div style="color:var(--text-muted);font-size:10px;text-transform:uppercase;
+                    font-weight:700;letter-spacing:1px;margin-bottom:4px;">Category</div>
+        <div>{% if complaint.category %}{{ complaint.category.icon }} {{ complaint.category.name }}{% else %}N/A{% endif %}</div>
+      </div>
+      <div>
+        <div style="color:var(--text-muted);font-size:10px;text-transform:uppercase;
+                    font-weight:700;letter-spacing:1px;margin-bottom:4px;">Priority</div>
+        <span class="priority-badge priority-{{ complaint.priority }}">▲ {{ complaint.get_priority_display }}</span>
+      </div>
+      <div>
+        <div style="color:var(--text-muted);font-size:10px;text-transform:uppercase;
+                    font-weight:700;letter-spacing:1px;margin-bottom:4px;">Filed On</div>
+        <div>{{ complaint.created_at|date:"d M Y, g:i A" }}</div>
+      </div>
+      <div>
+        <div style="color:var(--text-muted);font-size:10px;text-transform:uppercase;
+                    font-weight:700;letter-spacing:1px;margin-bottom:4px;">Due Date</div>
+        <div {% if complaint.is_overdue %}style="color:#ef4444;font-weight:700;"{% endif %}>
+          {% if complaint.due_date %}{{ complaint.due_date|date:"d M Y" }}{% if complaint.is_overdue %} ⚠{% endif %}{% else %}N/A{% endif %}
+        </div>
+      </div>
+      <div>
+        <div style="color:var(--text-muted);font-size:10px;text-transform:uppercase;
+                    font-weight:700;letter-spacing:1px;margin-bottom:4px;">Ward</div>
+        <div>{{ complaint.ward_number|default:"N/A" }}</div>
+      </div>
+      <div>
+        <div style="color:var(--text-muted);font-size:10px;text-transform:uppercase;
+                    font-weight:700;letter-spacing:1px;margin-bottom:4px;">Assigned Officer</div>
+        <div>{{ complaint.assigned_officer.get_full_name|default:"Not yet assigned" }}</div>
+      </div>
+      <div style="grid-column:1/-1;">
+        <div style="color:var(--text-muted);font-size:10px;text-transform:uppercase;
+                    font-weight:700;letter-spacing:1px;margin-bottom:4px;">Location</div>
+        <div>{{ complaint.location }}{% if complaint.landmark %} — near {{ complaint.landmark }}{% endif %}</div>
+      </div>
+    </div>
+
+    <div style="padding-top:16px;border-top:1px solid var(--border);display:flex;
+                gap:10px;flex-wrap:wrap;align-items:center;">
+      {% if user.is_authenticated and complaint.citizen == user %}
+        <a href="{% url 'complaint_detail' complaint.pk %}" class="btn btn-primary">
+          <i class="fas fa-eye"></i> View Full Details
+        </a>
+      {% endif %}
+      <a href="{% url 'track_complaint' %}" class="btn btn-secondary">
+        <i class="fas fa-redo"></i> Track Another
+      </a>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if not complaint and not error %}
+  <div class="card" style="text-align:center;padding:40px 24px;opacity:0.8;">
+    <div style="font-size:48px;margin-bottom:16px;">📋</div>
+    <h3 style="font-size:17px;font-weight:600;margin-bottom:8px;">How to track your complaint</h3>
+    <p style="font-size:13px;color:var(--text-muted);line-height:1.7;">
+      After submitting a complaint you receive a unique <strong style="color:var(--saffron);">Tracking ID</strong>
+      in the format <code style="background:rgba(255,255,255,0.06);padding:2px 6px;border-radius:4px;">MC202503XXXXX</code>.
+      Enter that ID above to instantly see the current status, assigned officer, and timeline.
+    </p>
+    <div style="margin-top:20px;">
+      {% if user.is_authenticated %}
+        <a href="{% url 'submit_complaint' %}" class="btn btn-primary">
+          <i class="fas fa-plus"></i> Submit a Complaint
+        </a>
+      {% else %}
+        <a href="{% url 'login' %}" class="btn btn-primary">
+          <i class="fas fa-sign-in-alt"></i> Login to Submit a Complaint
+        </a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

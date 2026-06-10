@@ -1,0 +1,281 @@
+{% extends 'base/base.html' %}
+{% block title %}Complaint {{ complaint.tracking_number }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="breadcrumb">
+    <a href="{% url 'dashboard' %}">Dashboard</a>
+    <span>›</span>
+    {% if user.is_citizen %}<a href="{% url 'my_complaints' %}">My Complaints</a>
+    {% else %}<a href="{% url 'all_complaints' %}">All Complaints</a>{% endif %}
+    <span>›</span><span>{{ complaint.tracking_number }}</span>
+  </div>
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+    <div>
+      <h1>{{ complaint.title }}</h1>
+      <div style="display:flex;align-items:center;gap:12px;margin-top:6px;flex-wrap:wrap;">
+        <span class="badge badge-{{ complaint.status }}">{{ complaint.get_status_display }}</span>
+        <span class="priority-badge priority-{{ complaint.priority }}">▲ {{ complaint.get_priority_display }}</span>
+        {% if complaint.is_overdue %}<span style="color:#ef4444;font-size:12px;font-weight:600;"><i class="fas fa-exclamation-circle"></i> OVERDUE</span>{% endif %}
+        <span style="color:var(--text-muted);font-size:12px;"><i class="fas fa-eye"></i> {{ complaint.views_count }} views</span>
+      </div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-family:monospace;font-size:14px;color:var(--saffron);font-weight:700;">{{ complaint.tracking_number }}</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Filed {{ complaint.created_at|date:"d M Y, g:i A" }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2" style="align-items:start;">
+  <!-- Left: Details -->
+  <div>
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-title" style="margin-bottom:16px;">📋 Complaint Details</div>
+
+      <div style="margin-bottom:16px;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Description</div>
+        <div style="font-size:14px;line-height:1.7;color:rgba(255,255,255,0.85);">{{ complaint.description }}</div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div>
+          <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px;">Category</div>
+          <div style="font-size:13px;">{{ complaint.category.icon }} {{ complaint.category.name|default:"N/A" }}</div>
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px;">Department</div>
+          <div style="font-size:13px;">{{ complaint.category.department|default:"N/A" }}</div>
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px;">Location</div>
+          <div style="font-size:13px;">{{ complaint.location }}</div>
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px;">Ward</div>
+          <div style="font-size:13px;">{{ complaint.ward_number|default:"N/A" }}</div>
+        </div>
+        {% if complaint.landmark %}
+        <div>
+          <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px;">Landmark</div>
+          <div style="font-size:13px;">{{ complaint.landmark }}</div>
+        </div>
+        {% endif %}
+        <div>
+          <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px;">Due Date</div>
+          <div style="font-size:13px;{% if complaint.is_overdue %}color:#ef4444;font-weight:700;{% endif %}">
+            {{ complaint.due_date|date:"d M Y"|default:"N/A" }}
+          </div>
+        </div>
+        {% if complaint.resolved_at %}
+        <div>
+          <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px;">Resolved On</div>
+          <div style="font-size:13px;color:#10b981;">{{ complaint.resolved_at|date:"d M Y, g:i A" }}</div>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if complaint.image %}
+      <div style="margin-top:16px;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Photo Evidence</div>
+        <img src="{{ complaint.image.url }}" alt="Evidence" style="width:100%;border-radius:10px;max-height:280px;object-fit:cover;">
+      </div>
+      {% endif %}
+
+      {% if complaint.document %}
+      <div style="margin-top:16px;">
+        <a href="{{ complaint.document.url }}" target="_blank" class="btn btn-outline btn-sm">
+          <i class="fas fa-file-download"></i> Download Document
+        </a>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Citizen/Officer info -->
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-title" style="margin-bottom:16px;">👤 People Involved</div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:140px;">
+          <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Filed By</div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--saffron),var(--green));border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0;">
+              {{ complaint.citizen.first_name|first|default:complaint.citizen.username|first|upper }}
+            </div>
+            <div>
+              <div style="font-size:13px;font-weight:600;">{{ complaint.citizen.get_full_name|default:complaint.citizen.username }}</div>
+              <div style="font-size:11px;color:var(--text-muted);">Ward {{ complaint.citizen.ward_number|default:"N/A" }}</div>
+            </div>
+          </div>
+        </div>
+        <div style="flex:1;min-width:140px;">
+          <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Assigned Officer</div>
+          {% if complaint.assigned_officer %}
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:36px;height:36px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0;">
+              {{ complaint.assigned_officer.first_name|first|upper }}
+            </div>
+            <div>
+              <div style="font-size:13px;font-weight:600;">{{ complaint.assigned_officer.get_full_name }}</div>
+              <div style="font-size:11px;color:var(--text-muted);">Field Officer</div>
+            </div>
+          </div>
+          {% else %}
+          <div style="font-size:13px;color:var(--text-muted);">Not assigned yet</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Feedback -->
+    {% if feedback_form %}
+    <div class="card" style="margin-bottom:20px;border-color:rgba(16,185,129,0.3);">
+      <div class="card-title" style="margin-bottom:16px;color:#10b981;">⭐ Rate This Resolution</div>
+      <form method="post" action="{% url 'submit_feedback' complaint.pk %}">
+        {% csrf_token %}
+        <div style="display:flex;gap:8px;margin-bottom:16px;" id="starRating">
+          {% for i in "12345" %}
+          <label style="cursor:pointer;">
+            <input type="radio" name="citizen_rating" value="{{ i }}" style="display:none;" onchange="updateStars({{ i }})">
+            <span class="star" data-val="{{ i }}" style="font-size:28px;color:rgba(255,255,255,0.2);transition:color 0.15s;">★</span>
+          </label>
+          {% endfor %}
+        </div>
+        <div class="form-group">
+          <label class="form-label">Your Feedback</label>
+          <textarea name="citizen_feedback" class="form-control" rows="3" placeholder="How was your experience?"></textarea>
+        </div>
+        <button type="submit" class="btn btn-success"><i class="fas fa-star"></i> Submit Rating</button>
+      </form>
+    </div>
+    {% elif complaint.citizen_rating %}
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-title" style="margin-bottom:8px;">⭐ Citizen Rating</div>
+      <div style="font-size:24px;margin-bottom:8px;">
+        {% for i in "12345" %}{% if forloop.counter <= complaint.citizen_rating %}★{% else %}☆{% endif %}{% endfor %}
+      </div>
+      {% if complaint.citizen_feedback %}
+      <div style="font-size:13px;color:var(--text-muted);font-style:italic;">"{{ complaint.citizen_feedback }}"</div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Right: Status Timeline + Actions -->
+  <div>
+    <!-- Assign form (admin only) -->
+    {% if assign_form %}
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-title" style="margin-bottom:16px;">👷 Assign Officer</div>
+      <form method="post" action="{% url 'assign_complaint' complaint.pk %}">
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="form-label">Assign To</label>
+          <select name="assigned_officer" class="form-control">
+            <option value="">— Select Officer —</option>
+            {% for officer in assign_form.fields.assigned_officer.queryset %}
+            <option value="{{ officer.pk }}" {% if complaint.assigned_officer == officer %}selected{% endif %}>{{ officer.get_full_name|default:officer.username }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Priority</label>
+          <select name="priority" class="form-control">
+            {% for val, label in assign_form.fields.priority.choices %}
+            <option value="{{ val }}" {% if complaint.priority == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;"><i class="fas fa-user-check"></i> Assign</button>
+      </form>
+    </div>
+    {% endif %}
+
+    <!-- Update form -->
+    {% if update_form %}
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-title" style="margin-bottom:16px;">🔄 Add Update</div>
+      <form method="post" action="{% url 'update_complaint' complaint.pk %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="form-label">Update Status To</label>
+          <select name="new_status" class="form-control">
+            {% for val, label in update_form.fields.new_status.choices %}
+            <option value="{{ val }}" {% if complaint.status == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Remarks *</label>
+          <textarea name="remarks" class="form-control" rows="4" placeholder="Describe the update..." required></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Attachment</label>
+          <input type="file" name="attachment" class="form-control">
+        </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:8px;">
+          <input type="checkbox" name="is_public" id="isPublic" checked style="accent-color:var(--saffron);">
+          <label for="isPublic" style="font-size:13px;cursor:pointer;">Visible to citizen</label>
+        </div>
+        <button type="submit" class="btn btn-success" style="width:100%;justify-content:center;"><i class="fas fa-paper-plane"></i> Post Update</button>
+      </form>
+    </div>
+    {% endif %}
+
+    <!-- Timeline -->
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px;">📅 Activity Timeline</div>
+      <div style="position:relative;">
+        <!-- Filed -->
+        <div style="display:flex;gap:12px;margin-bottom:16px;position:relative;">
+          <div style="width:32px;height:32px;background:rgba(244,137,31,0.2);border:2px solid var(--saffron);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px;">📝</div>
+          <div>
+            <div style="font-size:13px;font-weight:600;">Complaint Filed</div>
+            <div style="font-size:11px;color:var(--text-muted);">{{ complaint.created_at|date:"d M Y, g:i A" }}</div>
+            <div style="font-size:12px;color:rgba(255,255,255,0.6);margin-top:2px;">By {{ complaint.citizen.get_full_name|default:complaint.citizen.username }}</div>
+          </div>
+        </div>
+
+        {% for update in updates %}
+        <div style="display:flex;gap:12px;margin-bottom:16px;">
+          <div style="width:32px;height:32px;background:rgba(59,130,246,0.15);border:2px solid #3b82f6;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;">🔄</div>
+          <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:10px;padding:12px;flex:1;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px;flex-wrap:wrap;gap:4px;">
+              <span style="font-size:12px;font-weight:600;color:var(--white);">{{ update.updated_by.get_full_name|default:update.updated_by.username }}</span>
+              {% if update.old_status and update.new_status and update.old_status != update.new_status %}
+              <span style="font-size:11px;">
+                <span class="badge badge-{{ update.old_status }}">{{ update.get_old_status_display|default:update.old_status }}</span>
+                <span style="color:var(--text-muted);margin:0 4px;">→</span>
+                <span class="badge badge-{{ update.new_status }}">{{ update.get_new_status_display|default:update.new_status }}</span>
+              </span>
+              {% endif %}
+            </div>
+            <div style="font-size:13px;color:rgba(255,255,255,0.75);line-height:1.5;">{{ update.remarks }}</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">{{ update.created_at|date:"d M Y, g:i A" }}</div>
+            {% if update.attachment %}
+            <a href="{{ update.attachment.url }}" target="_blank" style="font-size:11px;color:var(--saffron);text-decoration:none;margin-top:4px;display:inline-block;"><i class="fas fa-paperclip"></i> Attachment</a>
+            {% endif %}
+          </div>
+        </div>
+        {% empty %}
+        <div style="text-align:center;color:var(--text-muted);font-size:13px;padding:16px 0;">No updates yet</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function updateStars(val) {
+  document.querySelectorAll('.star').forEach(s => {
+    s.style.color = parseInt(s.dataset.val) <= val ? '#f59e0b' : 'rgba(255,255,255,0.2)';
+  });
+}
+document.querySelectorAll('.star').forEach(s => {
+  s.addEventListener('mouseover', () => updateStars(parseInt(s.dataset.val)));
+  s.addEventListener('mouseout', () => {
+    const checked = document.querySelector('input[name="citizen_rating"]:checked');
+    updateStars(checked ? parseInt(checked.value) : 0);
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends 'base/base.html' %}
+{% block title %}Officer Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>🛡️ Officer Dashboard</h1>
+  <p>Your assigned complaints — {{ user.get_full_name|default:user.username }}</p>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card blue">
+    <div class="stat-icon">📋</div>
+    <div class="stat-value">{{ stats.total_assigned }}</div>
+    <div class="stat-label">Total Assigned</div>
+  </div>
+  <div class="stat-card orange">
+    <div class="stat-icon">⏳</div>
+    <div class="stat-value">{{ stats.pending }}</div>
+    <div class="stat-label">Awaiting Action</div>
+  </div>
+  <div class="stat-card purple">
+    <div class="stat-icon">🔧</div>
+    <div class="stat-value">{{ stats.in_progress }}</div>
+    <div class="stat-label">In Progress</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-icon">✅</div>
+    <div class="stat-value">{{ stats.resolved_today }}</div>
+    <div class="stat-label">Resolved Today</div>
+  </div>
+  <div class="stat-card red">
+    <div class="stat-icon">⚠️</div>
+    <div class="stat-value">{{ stats.overdue }}</div>
+    <div class="stat-label">Overdue</div>
+  </div>
+</div>
+
+{% if urgent_complaints %}
+<div class="card" style="margin-bottom:24px;border-color:rgba(239,68,68,0.3);">
+  <div class="card-header">
+    <span class="card-title" style="color:#ef4444;">🚨 Urgent Complaints</span>
+    <span class="badge badge-rejected">Requires Immediate Action</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Tracking</th><th>Title</th><th>Location</th><th>Days Open</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for c in urgent_complaints %}
+        <tr>
+          <td><a href="{% url 'complaint_detail' c.pk %}" style="color:var(--saffron);text-decoration:none;font-family:monospace;font-size:12px;">{{ c.tracking_number }}</a></td>
+          <td style="font-size:13px;">{{ c.title|truncatechars:50 }}</td>
+          <td style="font-size:12px;color:var(--text-muted);">{{ c.location|truncatechars:40 }}</td>
+          <td style="color:#ef4444;font-weight:700;">{{ c.days_open }}d</td>
+          <td><a href="{% url 'complaint_detail' c.pk %}" class="btn btn-primary btn-sm">Handle</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">📋 Recent Assigned Complaints</span>
+    <a href="{% url 'all_complaints' %}" class="btn btn-outline btn-sm">View All</a>
+  </div>
+  {% if recent_complaints %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Tracking</th><th>Title</th><th>Category</th><th>Status</th><th>Priority</th><th>Due</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for c in recent_complaints %}
+        <tr>
+          <td><a href="{% url 'complaint_detail' c.pk %}" style="color:var(--saffron);text-decoration:none;font-family:monospace;font-size:12px;">{{ c.tracking_number }}</a></td>
+          <td style="font-size:13px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ c.title }}</td>
+          <td style="font-size:12px;">{{ c.category.name|default:"—" }}</td>
+          <td><span class="badge badge-{{ c.status }}">{{ c.get_status_display }}</span></td>
+          <td><span class="priority-badge priority-{{ c.priority }}">▲ {{ c.get_priority_display }}</span></td>
+          <td style="font-size:12px;{% if c.is_overdue %}color:#ef4444;font-weight:700;{% else %}color:var(--text-muted);{% endif %}">
+            {% if c.is_overdue %}Overdue{% elif c.due_date %}{{ c.due_date|date:"d M" }}{% else %}—{% endif %}
+          </td>
+          <td><a href="{% url 'complaint_detail' c.pk %}" class="btn btn-outline btn-sm">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><i class="fas fa-check-circle"></i><p>No complaints assigned to you yet.</p></div>
+  {% endif %}
+</div>
+{% endblock %}
